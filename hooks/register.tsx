@@ -5,6 +5,10 @@ import type { Limit } from '../types'
 
 const limits = atom({ plugin: 'quota-band', key: 'limits' } as const, [] as Limit[])
 
+const warned = atom({ plugin: 'quota-band', key: 'warned' } as const, [] as string[])
+
+const THRESHOLDS = [95, 80]
+
 const LABEL: Record<string, string> = { five_hour: '5h', seven_day: '7d' }
 
 const colorOf = (p: number) => (p >= 85 ? 'red' : p >= 60 ? 'yellow' : 'green')
@@ -28,7 +32,24 @@ const pick = (list: Limit[]): Limit[] =>
 
 export const register: Register = on => {
   on('session.measure', async ($, e, next) => {
-    await update($, limits, () => pick(e.rateLimits))
+    const list = pick(e.rateLimits)
+    await update($, limits, () => list)
+
+    const done = await read($, warned)
+    const fresh: string[] = []
+    for (const l of list) {
+      const hit = THRESHOLDS.find(t => l.percentUsed >= t)
+      if (hit === undefined) continue
+      const id = `${l.kind}:${l.resetsAt ?? ''}:${hit}`
+      if (done.includes(id)) continue
+      fresh.push(id)
+      $.ui.toast(
+        `⚠ Quota ${LABEL[l.kind]} ใช้ไป ${Math.round(l.percentUsed)}%${resetText(l.resetsAt, l.kind)}`,
+      )
+    }
+    if (fresh.length > 0) {
+      await update($, warned, old => [...(old ?? []), ...fresh].slice(-20))
+    }
     return next(e)
   })
 

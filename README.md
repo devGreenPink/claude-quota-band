@@ -6,7 +6,7 @@ A Claude Code mod that shows a band above the prompt with your 5-hour and 7-day 
 5h ███████░░░ 68% · reset 14:30     7d ██░░░░░░░░ 22% · reset 15/12 09:00
 ```
 
-Green below 60%, yellow 60–85%, red above 85%. Updates after each turn. Shows only on a subscription plan.
+Green below 60%, yellow 60–85%, red above 85%. Updates after each turn. A toast warns once per window at 80% and 95%. Shows only on a subscription plan.
 
 ## Install
 
