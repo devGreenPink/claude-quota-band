@@ -1,5 +1,13 @@
 {
   "name": "claude-quota-band",
-  "owner": { "name": "devGreenPink" },
-  "plugins": [{ "name": "quota-band", "source": "./" }]
+  "description": "A band above the Claude Code prompt showing 5-hour and 7-day rate-limit usage",
+  "owner": {
+    "name": "devGreenPink"
+  },
+  "plugins": [
+    {
+      "name": "quota-band",
+      "source": "./"
+    }
+  ]
 }

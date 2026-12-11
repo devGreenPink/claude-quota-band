@@ -2,13 +2,31 @@
 
 A Claude Code mod that shows a band above the prompt with your 5-hour and 7-day rate-limit usage.
 
-In the desktop app it draws glowing HUD bars of slanted stripes, both windows on one row with a ⚙ at the end, shrinking the bars (or stacking them) when the window is narrow. In a terminal it draws block-character bars:
+## What it shows
+
+**Desktop app:** a glowing HUD bar of slanted stripes for each window, the reset time beside it, and a ⚙ at the right end of the band:
 
 ```
-5h ███████░░░ 68% · reset 14:30     7d ██░░░░░░░░ 22% · reset 15/12 09:00
+⏱ 5h  ▰▰▰▰▱▱▱▱▱▱▱▱  29%  ↻ 18:00   │   📅 7d  ▰▰▰▱▱▱▱▱▱▱▱▱  30%  ↻ 15/12 21:00      ⚙
 ```
 
-Green below 60%, yellow from 60%, red from 85%. A toast warns once per window at 80% and 95%. The numbers update after each turn, and every session picks up the latest numbers any session measured within 15 seconds. Shows only on a subscription plan.
+Both windows sit on one row; when the window is narrow the bars shrink, and when it is narrower still the two windows stack.
+
+**Terminal:** block-character bars in a rounded box, the unused part in grey:
+
+```
+5h ███████████ 68% · reset 14:30  │  7d ███████████ 22% · reset 15/12 09:00  ⚙
+```
+
+**Colours:** green below 60%, yellow from 60%, red from 85%.
+
+**Warnings:** a toast (in Thai) once per window when usage crosses 80% and again at 95%.
+
+**Freshness:** the numbers update after each turn, and every open session picks up the latest numbers any session measured, within 15 seconds.
+
+Shows only on a Claude subscription plan: other accounts get no rate-limit numbers, and the band stays hidden.
+
+It is light: no network calls and no model calls of its own (the numbers come with the responses Claude Code already gets), one 15-second timer, and the band redraws only when a number or a setting changes.
 
 ## Install
 
@@ -30,7 +48,7 @@ In the desktop app: click + next to the prompt box, then Plugins, Add marketplac
 
 ## Settings
 
-Click the small ⚙ at the end of the band, or run `/quota-settings`, to open the settings pane:
+Click the ⚙ at the end of the band, or run `/quota-settings`, to open the settings pane (its labels are in Thai):
 
 - Bar style: HUD (SVG bars in the desktop app) or text
 - Windows shown: both, 5h only, 7d only
@@ -40,7 +58,7 @@ Click the small ⚙ at the end of the band, or run `/quota-settings`, to open th
 - Yellow from (%) and red from (%)
 - Reset to defaults
 
-Changes apply at once and are kept for every session.
+Changes apply at once and are kept for every session. A value out of range is refused with a note in the pane.
 
 ## Updates
 

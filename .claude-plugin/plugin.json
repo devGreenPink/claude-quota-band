@@ -2,5 +2,11 @@
   "name": "quota-band",
   "version": "0.6.0",
   "description": "Band above the prompt showing 5h and 7d rate-limit usage",
+  "author": {
+    "name": "devGreenPink",
+    "url": "https://github.com/devGreenPink"
+  },
+  "homepage": "https://github.com/devGreenPink/claude-quota-band",
+  "repository": "https://github.com/devGreenPink/claude-quota-band",
   "types": "./types/index.d.ts"
 }
