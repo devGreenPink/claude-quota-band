@@ -24,6 +24,8 @@ Both windows sit on one row; when the window is narrow the bars shrink, and when
 
 **Freshness:** the numbers update after each turn, and every open session picks up the latest numbers any session measured, within 15 seconds.
 
+**Why it can read a little lower than Settings → Usage:** the band reads the usage figures that arrive with each response Claude Code gets, which count usage up to just before that request. The Usage page asks the server directly. So the band can trail by about 1–2%, more if you have since used Claude elsewhere (claude.ai on the web or phone, or a session without this mod), and it catches up with the next response. The mod never calls the server itself, since that would mean handing it your account's credentials.
+
 Shows only on a Claude subscription plan: other accounts get no rate-limit numbers, and the band stays hidden.
 
 It is light: no network calls and no model calls of its own (the numbers come with the responses Claude Code already gets), one 15-second timer, and the band redraws only when a number or a setting changes.
