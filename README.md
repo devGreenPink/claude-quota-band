@@ -30,19 +30,17 @@ In the desktop app: click + next to the prompt box, then Plugins, Add marketplac
 
 ## Settings
 
-Set at install, or later in the plugin's config menu. A change reloads the band.
+Click the small ⚙ at the end of the band, or run `/quota-settings`, to open the settings pane:
 
-| Setting | Values | Default |
-| --- | --- | --- |
-| Bar style (`style`) | `hud` (SVG bars in the desktop app) / `text` | `hud` |
-| Windows shown (`show`) | `both` / `5h` / `7d` | `both` |
-| Layout (`layout`) | `auto` / `row` / `stacked` | `auto` |
-| Warning toasts (`toasts`) | on / off | on |
-| Warn at (`warnAt`) | comma-separated percentages | `80,95` |
-| Yellow from (`yellowAt`) | percentage | `60` |
-| Red from (`redAt`) | percentage, above yellow | `85` |
+- Bar style: HUD (SVG bars in the desktop app) or text
+- Windows shown: both, 5h only, 7d only
+- Layout: automatic, one row, stacked
+- Warning toasts: on / off
+- Warn at (%), comma-separated, e.g. `80,95`
+- Yellow from (%) and red from (%)
+- Reset to defaults
 
-A value out of range falls back to its default.
+Changes apply at once and are kept for every session.
 
 ## Updates
 

@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Limit } from '../types'
+import type { Limit, QuotaSettings } from '../types'
 
 const limits = atom({ plugin: 'quota-band', key: 'limits' } as const, [] as Limit[])
 const limitsAt = atom({ plugin: 'quota-band', key: 'limitsAt' } as const, 0)
@@ -15,15 +15,7 @@ const LABEL: Record<string, string> = { five_hour: '5h', seven_day: '7d' }
 const BAR_WIDTH = 10
 const TRACK = '#3a3a3a'
 
-type Config = {
-  style: 'hud' | 'text'
-  show: 'both' | '5h' | '7d'
-  layout: 'auto' | 'row' | 'stacked'
-  toasts: boolean
-  warnAt: number[]
-  yellowAt: number
-  redAt: number
-}
+type Config = QuotaSettings
 
 const DEFAULTS: Config = {
   style: 'hud',
@@ -42,9 +34,10 @@ const pickOf = <T extends string>(v: unknown, allowed: readonly T[], d: T): T =>
 const readConfig = (o: Readonly<Record<string, unknown>> | undefined): Config => {
   const opt = o ?? {}
   const pct = (v: unknown) => typeof v === 'number' && v > 0 && v <= 100
-  const warnAt = typeof opt.warnAt === 'string'
-    ? opt.warnAt.split(',').map(x => Number(x.trim())).filter(pct)
-    : []
+  const raw = Array.isArray(opt.warnAt)
+    ? opt.warnAt
+    : typeof opt.warnAt === 'string' ? opt.warnAt.split(',') : []
+  const warnAt = raw.map(x => Number(String(x).trim())).filter(pct)
   let yellowAt = pct(opt.yellowAt) ? (opt.yellowAt as number) : DEFAULTS.yellowAt
   let redAt = pct(opt.redAt) ? (opt.redAt as number) : DEFAULTS.redAt
   if (yellowAt >= redAt) {
@@ -63,6 +56,11 @@ const readConfig = (o: Readonly<Record<string, unknown>> | undefined): Config =>
 }
 
 let cfg: Config = DEFAULTS
+
+const settings = atom({ plugin: 'quota-band', key: 'prefs' } as const, DEFAULTS)
+const settingsError = atom({ plugin: 'quota-band', key: 'prefsError' } as const, '')
+const SETTINGS_KEY = 'settings'
+const PANE = 'quota-band-settings'
 
 const colorOf = (p: number) => (p >= cfg.redAt ? 'red' : p >= cfg.yellowAt ? 'yellow' : 'green')
 
@@ -180,10 +178,18 @@ const isShared = (v: unknown): v is Shared =>
   typeof v === 'object' && v !== null && Array.isArray((v as Shared).limits) &&
   typeof (v as Shared).at === 'number'
 
-export const register: Register = (on, options) => {
-  cfg = readConfig(options)
+export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
+    await $.command.register({
+      name: 'quota-settings',
+      description: 'Open the quota band settings',
+    })
+    const saved = await $.store.get(SETTINGS_KEY)
+    if (saved && typeof saved === 'object') {
+      await update($, settings, () => readConfig(saved as Record<string, unknown>))
+    }
+
     const sync = async () => {
       const shared = await $.store.get(SHARED_KEY)
       if (isShared(shared) && shared.at > (await read($, limitsAt))) {
@@ -205,6 +211,7 @@ export const register: Register = (on, options) => {
     await update($, limitsAt, () => now)
     await $.store.set(SHARED_KEY, { at: now, limits: list })
 
+    cfg = await read($, settings)
     const done = await read($, warned)
     const fresh: string[] = []
     for (const l of list) {
@@ -228,12 +235,22 @@ export const register: Register = (on, options) => {
     if (list.length === 0) {
       list = pick((await $.session.usage()).rateLimits)
     }
+    cfg = await read($, settings)
     const wanted = cfg.show === 'both' ? null : cfg.show === '5h' ? 'five_hour' : 'seven_day'
     if (wanted) list = list.filter(l => l.kind === wanted)
     if (e.props.hasSurvey || list.length === 0) return next(e)
 
     const els = $.ui.resolve(e)
-    const { Box, Text } = els
+    const { Box, Text, Button } = els
+    const gear = (
+      <Button
+        key="settings"
+        plain
+        dimColor
+        label="⚙"
+        onPress={() => void $.ui.open({ id: PANE, title: 'Quota band settings', closeOnEscape: true })}
+      />
+    )
 
     if (cfg.style === 'hud' && 'Svg' in els) {
       const { Svg } = els
@@ -273,10 +290,12 @@ export const register: Register = (on, options) => {
               {meter(l)}
             </Box>
           ))}
+          {gear}
         </Box>
       ) : (
-        <Box flexDirection="column" paddingX={1}>
-          {list.map(meter)}
+        <Box flexDirection="row" alignItems="flex-start" paddingX={1} columnGap={2}>
+          <Box flexDirection="column">{list.map(meter)}</Box>
+          {gear}
         </Box>
       )
     }
@@ -296,6 +315,117 @@ export const register: Register = (on, options) => {
             </Text>
           )
         })}
+        {gear}
+      </Box>
+    )
+  })
+
+  on('command.run', { command: 'quota-settings' }, async $ => {
+    await $.ui.open({ id: PANE, title: 'Quota band settings', closeOnEscape: true })
+    return { text: 'Quota band settings opened.' }
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const { Box, Text, Button, Select, Input } = $.ui.resolve(e)
+    const cur = await read($, settings)
+    const error = await read($, settingsError)
+
+    // Every change goes through here: checked, kept for this session and the next.
+    const save = async (patch: Partial<QuotaSettings>) => {
+      const next = { ...(await read($, settings)), ...patch }
+      await update($, settings, () => next)
+      await update($, settingsError, () => '')
+      await $.store.set(SETTINGS_KEY, next)
+    }
+    const fail = (msg: string) => update($, settingsError, () => msg)
+    const pct = (v: string) => {
+      const n = Number(v.trim())
+      return Number.isFinite(n) && n > 0 && n <= 100 ? n : null
+    }
+
+    return (
+      <Box flexDirection="column" rowGap={1} paddingX={1}>
+        <Select
+          key="style"
+          label="รูปแบบหลอด"
+          value={cur.style}
+          options={[
+            { value: 'hud', label: 'HUD (SVG บน desktop)' },
+            { value: 'text', label: 'ตัวอักษร' },
+          ]}
+          onSelect={v => void save({ style: v === 'text' ? 'text' : 'hud' })}
+        />
+        <Select
+          key="show"
+          label="แสดง"
+          value={cur.show}
+          options={[
+            { value: 'both', label: 'ทั้ง 5h และ 7d' },
+            { value: '5h', label: '5h อย่างเดียว' },
+            { value: '7d', label: '7d อย่างเดียว' },
+          ]}
+          onSelect={v => void save({ show: v === '5h' || v === '7d' ? v : 'both' })}
+        />
+        <Select
+          key="layout"
+          label="การวาง"
+          value={cur.layout}
+          options={[
+            { value: 'auto', label: 'อัตโนมัติตามความกว้าง' },
+            { value: 'row', label: 'แถวเดียว' },
+            { value: 'stacked', label: 'ซ้อนกัน' },
+          ]}
+          onSelect={v => void save({ layout: v === 'row' || v === 'stacked' ? v : 'auto' })}
+        />
+        <Button
+          key="toasts"
+          label={`Toast เตือน: ${cur.toasts ? 'เปิด' : 'ปิด'}`}
+          onPress={() => save({ toasts: !cur.toasts })}
+        />
+        <Input
+          key="warnAt"
+          label="เตือนที่ (%) คั่นด้วย ,"
+          value={cur.warnAt.slice().sort((a, b) => a - b).join(',')}
+          submitLabel="บันทึก"
+          onSubmit={v => {
+            const list = v.split(',').map(pct)
+            if (list.length === 0 || list.some(n => n === null)) {
+              void fail('เกณฑ์เตือนต้องเป็นตัวเลข 1–100 คั่นด้วย , เช่น 80,95')
+              return
+            }
+            void save({ warnAt: [...new Set(list as number[])].sort((a, b) => b - a) })
+          }}
+        />
+        <Input
+          key="yellowAt"
+          label="สีเหลืองตั้งแต่ (%)"
+          value={String(cur.yellowAt)}
+          submitLabel="บันทึก"
+          onSubmit={v => {
+            const n = pct(v)
+            if (n === null || n >= cur.redAt) {
+              void fail(`สีเหลืองต้องเป็น 1–100 และต่ำกว่าสีแดง (${cur.redAt})`)
+              return
+            }
+            void save({ yellowAt: n })
+          }}
+        />
+        <Input
+          key="redAt"
+          label="สีแดงตั้งแต่ (%)"
+          value={String(cur.redAt)}
+          submitLabel="บันทึก"
+          onSubmit={v => {
+            const n = pct(v)
+            if (n === null || n <= cur.yellowAt) {
+              void fail(`สีแดงต้องเป็น 1–100 และสูงกว่าสีเหลือง (${cur.yellowAt})`)
+              return
+            }
+            void save({ redAt: n })
+          }}
+        />
+        {error !== '' && <Text color="red">{error}</Text>}
+        <Button key="reset" label="คืนค่าเริ่มต้น" onPress={() => save(DEFAULTS)} />
       </Box>
     )
   })
