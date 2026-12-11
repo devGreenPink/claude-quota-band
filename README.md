@@ -1,0 +1,27 @@
+# quota-band
+
+A Claude Code mod that shows a band above the prompt with your 5-hour and 7-day rate-limit usage:
+
+```
+5h ███████░░░ 68% · reset 14:30     7d ██░░░░░░░░ 22% · reset 15/12 09:00
+```
+
+Green below 60%, yellow 60–85%, red above 85%. Updates after each turn. Shows only on a subscription plan.
+
+## Install
+
+At the prompt of a terminal session:
+
+```
+/plugin install quota-band --marketplace devGreenPink/claude-quota-band
+```
+
+Answer `y` to add the marketplace, then pick a scope.
+
+From a shell:
+
+```
+claude plugin install quota-band --marketplace devGreenPink/claude-quota-band
+```
+
+In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with `devGreenPink/claude-quota-band`, then Add plugin.
