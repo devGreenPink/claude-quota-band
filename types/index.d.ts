@@ -1,5 +1,4 @@
 export type Limit = { kind: string; percentUsed: number; resetsAt?: string }
-export type Sample = { t: number; p: number }
 
 declare module 'claude-code' {
   interface PluginState {
@@ -7,7 +6,6 @@ declare module 'claude-code' {
       limits: Limit[]
       limitsAt: number
       warned: string[]
-      samples: Record<string, Sample[]>
     }
   }
 }

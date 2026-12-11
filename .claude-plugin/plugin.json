@@ -1,1 +1,1 @@
-{ "name": "quota-band", "version": "0.2.0", "description": "Band above the prompt showing 5h and 7d rate-limit usage" }
+{ "name": "quota-band", "version": "0.3.0", "description": "Band above the prompt showing 5h and 7d rate-limit usage" }
