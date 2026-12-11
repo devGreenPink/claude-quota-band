@@ -8,5 +8,6 @@
   },
   "homepage": "https://github.com/devGreenPink/claude-quota-band",
   "repository": "https://github.com/devGreenPink/claude-quota-band",
+  "license": "MIT",
   "types": "./types/index.d.ts"
 }

@@ -87,3 +87,7 @@ claude plugin install quota-band --marketplace devGreenPink/claude-quota-band
 ```
 
 Settings now live behind the ⚙ at the end of the band. Values set on the install screen of 0.4.0 are no longer read; set them again there.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
