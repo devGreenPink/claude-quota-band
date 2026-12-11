@@ -74,79 +74,84 @@ const bar = (p: number) => {
 const HEX = { green: '#3ee08f', yellow: '#f5c542', red: '#ff5a5f' } as const
 const hexOf = (p: number) => HEX[colorOf(p) as keyof typeof HEX]
 
-const BAR_W = 220
-const BAR_W_MIN = 120
-const BAR_H = 30
+const BAR_W = 160
+const BAR_W_MIN = 70
+const BAR_H = 26
 
-const pts = (list: [number, number][]) => list.map(([x, y]) => `${x},${y}`).join(' ')
-
-// A bar with cut ends: outer frame from y0 to y1, pointed at both sides.
-const hexBar = (x0: number, x1: number, y0: number, y1: number, cut: number) => {
-  const mid = (y0 + y1) / 2
-  return pts([[x0 + cut, y0], [x1 - cut, y0], [x1, mid], [x1 - cut, y1], [x0 + cut, y1], [x0, mid]])
-}
+const pts = (list: [number, number][]) =>
+  list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
 
 const glow = (id: string, blur: number) =>
-  `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%">` +
+  `<filter id="${id}" x="-50%" y="-80%" width="200%" height="260%">` +
   `<feGaussianBlur stdDeviation="${blur}" result="b"/>` +
   `<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
 
-const frame = (W: number) =>
-  `<polygon points="${hexBar(1.5, W - 1.5, 6, BAR_H - 6, 9)}" fill="#22272b" stroke="#5b636b" stroke-width="1.5"/>` +
-  `<polygon points="${hexBar(6, W - 6, 9.5, BAR_H - 9.5, 6)}" fill="#171b1e" stroke="#2f363b" stroke-width="1"/>`
+// A parallelogram leaning right, `skew` px across its height.
+const lean = (x0: number, x1: number, y0: number, y1: number, skew: number) =>
+  pts([[x0 + skew, y0], [x1, y0], [x1 - skew, y1], [x0, y1]])
 
-const svgDoc = (W: number, body: string, defs: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${BAR_H}" viewBox="0 0 ${W} ${BAR_H}">` +
-  `<defs>${defs}</defs>${body}</svg>`
+const SKEW = 7
+const TOP = 5
+const BOTTOM = BAR_H - 5
+const STRIPE = 3
+const STRIPE_GAP = 2.2
 
-// 5h: one continuous glowing fill, accent dashes above and below the frame.
-const solidBar = (p: number, W: number) => {
+// Both windows draw the same bar: a slanted frame of thin slanted stripes, lit
+// from the left up to the used share, with thin rails above and below.
+const stripeBar = (p: number, W: number) => {
   const c = hexOf(p)
-  const inner = hexBar(6, W - 6, 9.5, BAR_H - 9.5, 6)
-  const span = W - 12
-  const w = Math.max(0, Math.min(span, (Math.min(100, p) / 100) * span))
-  const fill =
-    w > 0
-      ? `<g clip-path="url(#in)" filter="url(#g)">` +
-        `<rect x="6" y="9.5" width="${Math.max(w, 10).toFixed(1)}" height="${BAR_H - 19}" fill="url(#lg)"/></g>`
-      : ''
-  const accents =
-    `<polygon points="${pts([[W * 0.58, 0.5], [W * 0.76, 0.5], [W * 0.74, 4], [W * 0.6, 4]])}" fill="${c}" filter="url(#g)" opacity="0.9"/>` +
-    `<polygon points="${pts([[W * 0.24, BAR_H - 4], [W * 0.39, BAR_H - 4], [W * 0.41, BAR_H - 0.5], [W * 0.22, BAR_H - 0.5]])}" fill="${c}" filter="url(#g)" opacity="0.9"/>`
-  const defs =
-    glow('g', 2) +
-    `<clipPath id="in"><polygon points="${inner}"/></clipPath>` +
-    `<linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="${c}" stop-opacity="0.95"/>` +
-    `<stop offset="1" stop-color="${c}" stop-opacity="0.75"/></linearGradient>`
-  return svgDoc(W, frame(W) + fill + accents, defs)
-}
-
-// 7d: ten slanted cells, lit up to the used share; small dash marks as trim.
-const segmentBar = (p: number, W: number) => {
-  const c = hexOf(p)
-  const n = 10
-  const lit = Math.max(0, Math.min(n, Math.round(p / 10)))
-  const x0 = 11
-  const x1 = W - 11
-  const gap = 3
-  const cw = (x1 - x0 - gap * (n - 1)) / n
-  const y0 = 10.5
-  const y1 = BAR_H - 10.5
-  const slant = 3
-  let cells = ''
+  const x0 = 6
+  const x1 = W - 6
+  const y0 = TOP + 3
+  const y1 = BOTTOM - 3
+  const n = Math.max(8, Math.floor((x1 - x0 - SKEW) / (STRIPE + STRIPE_GAP)))
+  const lit = Math.max(0, Math.min(n, Math.round((Math.min(100, p) / 100) * n)))
+  const lean3 = (y1 - y0) * (SKEW / (BOTTOM - TOP))
+  let stripes = ''
   for (let i = 0; i < n; i++) {
-    const a = x0 + i * (cw + gap)
-    const shape = pts([[a + slant, y0], [a + cw + slant, y0], [a + cw - slant, y1], [a - slant, y1]])
-    cells += i < lit
-      ? `<polygon points="${shape}" fill="${c}" opacity="${(0.75 + 0.25 * ((i + 1) / lit)).toFixed(2)}" filter="url(#g)"/>`
-      : `<polygon points="${shape}" fill="#232a2e" stroke="#343c41" stroke-width="0.8"/>`
+    const a = x0 + 2 + i * (STRIPE + STRIPE_GAP)
+    const shape = pts([[a + lean3, y0], [a + lean3 + STRIPE, y0], [a + STRIPE, y1], [a, y1]])
+    stripes += i < lit
+      ? `<polygon points="${shape}" fill="url(#lit)"/>`
+      : `<polygon points="${shape}" fill="#2a3539" opacity="0.9"/>`
   }
-  const dashes = (x: number, y: number) =>
-    [0, 5, 10].map(d => `<polygon points="${pts([[x + d + 1.5, y], [x + d + 4, y], [x + d + 2.5, y + 2.5], [x + d, y + 2.5]])}" fill="${c}" opacity="0.8"/>`).join('')
-  const trim =
-    `<polyline points="${pts([[W - 70, 5.5], [W - 64, 1.5], [W - 22, 1.5]])}" fill="none" stroke="#5b636b" stroke-width="1.2"/>` +
-    dashes(W - 44, 2.2) + dashes(W * 0.45, BAR_H - 4.5)
-  return svgDoc(W, frame(W) + cells + trim, glow('g', 1.6))
+  const litEnd = x0 + 2 + lit * (STRIPE + STRIPE_GAP)
+  const rail = 'stroke="#56616a" stroke-width="1.1" fill="none"'
+  const ticks = (x: number, y: number, k: number, color: string) =>
+    Array.from({ length: k }, (_, i) =>
+      `<line x1="${x + i * 3 + 1.5}" y1="${y - 1.2}" x2="${x + i * 3}" y2="${y + 1.2}" stroke="${color}" stroke-width="0.9"/>`,
+    ).join('')
+  const rails =
+    // top: a short rail on the left, a long one on the right with tick marks
+    `<polyline points="${pts([[W * 0.17, 1.5], [W * 0.29, 1.5], [W * 0.31, TOP]])}" ${rail}/>` +
+    ticks(W * 0.6, 1.5, 4, '#56616a') +
+    `<polyline points="${pts([[W * 0.68, 1.5], [W * 0.92, 1.5], [W * 0.94, TOP]])}" ${rail}/>` +
+    // bottom: a glowing rail under the lit part, then ticks, and a short grey rail on the right
+    (lit > 0
+      ? `<line x1="${Math.max(x0 + 4, W * 0.08)}" y1="${BAR_H - 1.5}" x2="${Math.min(litEnd, W * 0.32).toFixed(1)}" y2="${BAR_H - 1.5}" stroke="${c}" stroke-width="1.6" filter="url(#g)"/>`
+      : '') +
+    ticks(W * 0.34, BAR_H - 1.5, 4, '#56616a') +
+    `<polyline points="${pts([[W * 0.66, BOTTOM], [W * 0.68, BAR_H - 1.5], [W * 0.8, BAR_H - 1.5]])}" ${rail}/>`
+  const haze =
+    lit > 0
+      ? `<ellipse cx="${(x0 + litEnd) / 2}" cy="${BOTTOM}" rx="${Math.max(10, (litEnd - x0) / 2)}" ry="3" fill="${c}" opacity="0.35" filter="url(#h)"/>`
+      : ''
+  const defs =
+    glow('g', 1.4) +
+    `<filter id="h" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>` +
+    `<linearGradient id="lit" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>` +
+    `<stop offset="0.35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0.8"/></linearGradient>`
+  const body =
+    haze +
+    `<polygon points="${lean(1.5, W - 1.5, TOP, BOTTOM, SKEW)}" fill="#13181a" stroke="#4d5960" stroke-width="1.2"/>` +
+    `<polygon points="${lean(3.5, W - 3.5, TOP + 1.5, BOTTOM - 1.5, SKEW - 0.5)}" fill="none" stroke="#2a3337" stroke-width="0.8"/>` +
+    `<g filter="url(#g)">${stripes}</g>` +
+    rails
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${BAR_H}" viewBox="0 0 ${W} ${BAR_H}">` +
+    `<defs>${defs}</defs>${body}</svg>`
+  )
 }
 
 const ICON_STOPWATCH =
@@ -256,9 +261,16 @@ export const register: Register = on => {
       const { Svg } = els
       // Cells one meter takes at full size (icon, label, bar, %, reset), and both side by side.
       const cols = e.props.bodyColumns
+      // Cells the text of one meter takes (icon, label, %, reset, gaps); the bars get the rest.
+      const TEXT_COLS = 30
+      const PX_PER_COL = 7
+      const fixed = TEXT_COLS * list.length + 6
+      const rowBar = Math.floor(((cols - fixed) * PX_PER_COL) / list.length)
       const isWide =
-        cfg.layout === 'row' || (cfg.layout === 'auto' && (cols >= 128 || list.length === 1))
-      const barW = isWide ? BAR_W : Math.max(BAR_W_MIN, Math.min(BAR_W, Math.floor((cols - 34) * 7)))
+        cfg.layout === 'row' || (cfg.layout === 'auto' && rowBar >= BAR_W_MIN)
+      const barW = isWide
+        ? Math.max(BAR_W_MIN, Math.min(BAR_W, rowBar))
+        : Math.max(BAR_W_MIN, Math.min(BAR_W, (cols - TEXT_COLS - 6) * PX_PER_COL))
       const meter = (l: Limit) => (
         <Box key={l.kind} flexDirection="row" alignItems="center" columnGap={1}>
           <Svg
@@ -271,7 +283,7 @@ export const register: Register = on => {
             <Text>{LABEL[l.kind]}</Text>
           </Box>
           <Svg
-            source={l.kind === 'five_hour' ? solidBar(l.percentUsed, barW) : segmentBar(l.percentUsed, barW)}
+            source={stripeBar(l.percentUsed, barW)}
             alt={`${LABEL[l.kind]} quota ${Math.round(l.percentUsed)}% used`}
             width={barW}
             height={BAR_H}
@@ -279,22 +291,26 @@ export const register: Register = on => {
           <Box width={5}>
             <Text color={hexOf(l.percentUsed)} bold>{Math.round(l.percentUsed)}%</Text>
           </Box>
-          <Text dimColor wrap="truncate-end">{resetText(l.resetsAt, l.kind).replace(/^ /, '')}</Text>
+          <Box flexShrink={0}>
+            <Text dimColor>{resetText(l.resetsAt, l.kind).replace(/^ · reset /, '↻ ')}</Text>
+          </Box>
         </Box>
       )
       return isWide ? (
-        <Box flexDirection="row" alignItems="center" paddingX={1} columnGap={3}>
+        <Box flexDirection="row" alignItems="center" paddingX={1} columnGap={2}>
           {list.map((l, i) => (
-            <Box key={l.kind} flexDirection="row" alignItems="center" columnGap={3}>
+            <Box key={l.kind} flexDirection="row" alignItems="center" columnGap={2}>
               {i > 0 && <Text dimColor>│</Text>}
               {meter(l)}
             </Box>
           ))}
+          <Box flexGrow={1} />
           {gear}
         </Box>
       ) : (
         <Box flexDirection="row" alignItems="flex-start" paddingX={1} columnGap={2}>
           <Box flexDirection="column">{list.map(meter)}</Box>
+          <Box flexGrow={1} />
           {gear}
         </Box>
       )
@@ -315,6 +331,7 @@ export const register: Register = on => {
             </Text>
           )
         })}
+        <Box flexGrow={1} />
         {gear}
       </Box>
     )

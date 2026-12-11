@@ -2,7 +2,7 @@
 
 A Claude Code mod that shows a band above the prompt with your 5-hour and 7-day rate-limit usage.
 
-In the desktop app it draws glowing HUD bars: a solid bar for the 5-hour window and a ten-cell bar for the 7-day window, side by side when there is room and stacked when the window is narrow. In a terminal it draws block-character bars:
+In the desktop app it draws glowing HUD bars of slanted stripes, both windows on one row with a ⚙ at the end, shrinking the bars (or stacking them) when the window is narrow. In a terminal it draws block-character bars:
 
 ```
 5h ███████░░░ 68% · reset 14:30     7d ██░░░░░░░░ 22% · reset 15/12 09:00
