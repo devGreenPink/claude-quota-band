@@ -5,6 +5,7 @@ declare module 'claude-code' {
   interface PluginState {
     'quota-band': {
       limits: Limit[]
+      limitsAt: number
       warned: string[]
       samples: Record<string, Sample[]>
     }
