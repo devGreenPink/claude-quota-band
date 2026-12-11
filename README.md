@@ -44,7 +44,7 @@ Changes apply at once and are kept for every session.
 
 ## Updates
 
-Auto-update is off by default for third-party marketplaces. To turn it on: `/plugin` → Marketplaces → `claude-quota-band` → Enable auto-update.
+Auto-update is off by default for third-party marketplaces. To turn it on, in a terminal session: `/plugin` → Marketplaces → `claude-quota-band` → Enable auto-update.
 
 Or update by hand:
 
@@ -52,3 +52,18 @@ Or update by hand:
 claude plugin marketplace update claude-quota-band
 claude plugin update quota-band
 ```
+
+Then start a new session, or run `/reload-plugins` in a terminal session.
+
+## Upgrading from an older version
+
+Whatever version you installed, run the two update commands above once, start a new session, and turn on auto-update so it happens by itself from then on.
+
+If the update does not take (an early 0.1.0 install can miss it, since the first few changes shipped without a version bump), reinstall:
+
+```
+claude plugin uninstall quota-band
+claude plugin install quota-band --marketplace devGreenPink/claude-quota-band
+```
+
+Settings now live behind the ⚙ at the end of the band. Values set on the install screen of 0.4.0 are no longer read; set them again there.
